@@ -496,6 +496,34 @@
     var month = sum(m0, addDays(d0, 1)), prev = sum(p0, pEnd);
     return { today: sum(d0, addDays(d0, 1)), n: cnt, week: wList.reduce(function (a, s) { return a + Number(s.amount); }, 0), wn: wList.length, month: month, prev: prev, pct: prev ? Math.round((month - prev) / prev * 100) : null, spark: spark };
   }
+  // All-time totals for the Sales window. The page only keeps the last two months of sales, so this adds up every
+  // sale (1,000 at a time) the first time the window opens, then again if it's opened after 10 minutes. New sales
+  // that come in live are added on top.
+  var ALL = { by: null, first: null, at: 0, busy: false };
+  async function loadAllSales() {
+    if (ALL.busy || (ALL.by && Date.now() - ALL.at < 10 * 60 * 1000)) return;
+    ALL.busy = true;
+    try {
+      var by = {}, first = null, from = 0;
+      for (;;) {
+        var r = await sb.from('payhip_sales').select('store_id,amount,refunded,sold_at').order('sold_at', { ascending: true }).range(from, from + 999);
+        if (r.error) throw r.error;
+        var rows = r.data || [];
+        rows.forEach(function (s) { if (s.refunded) return; if (!first) first = new Date(s.sold_at); var b = by[s.store_id] = by[s.store_id] || { amt: 0, n: 0 }; b.amt += Number(s.amount); b.n++; });
+        if (rows.length < 1000) break;
+        from += 1000;
+      }
+      ALL.by = by; ALL.first = first; ALL.at = Date.now();
+    } catch (e) { ALL.failed = true; }
+    ALL.busy = false;
+    if (modal.open && modal.dataset.view === 'sales') openView('sales');
+  }
+  function salesTotal(cos) {
+    if (!ALL.by) return null;
+    var t = { amt: 0, n: 0 };
+    Object.keys(ALL.by).forEach(function (id) { var co = storeCo(id); if (cos.indexOf(co) >= 0 || co === 'both') { t.amt += ALL.by[id].amt; t.n += ALL.by[id].n; } });
+    return t;
+  }
   function renderRows() {
     var both = S.view === 'all';
     var perCo = function (fn) { return ['mpc', 'hg'].map(function (co) { return esc(CO[co].short) + ' ' + fn(co); }).join(' · '); };
@@ -1054,7 +1082,17 @@
       return { t: 'Inbox', sub: who() + (S.chatList ? ' · summary from ' + esc(chatName()) : ''), note: 'Replies happen in Gmail', body: body || '<div class="empty"><b>No Gmail connected.</b></div>' };
     },
     sales: function () {
-      var body = '<div class="mstats">' + salesCos().map(function (co) { var n = salesNumbers([co]); return '<div class="mstat"><span>' + esc(CO[co].short) + ' today</span><b class="num">' + money(n.today) + '</b><span>' + money(n.week) + ' last 7 days · ' + n.wn + ' sale' + (n.wn === 1 ? '' : 's') + '</span></div><div class="mstat"><span>' + esc(CO[co].short) + ' this month</span><b class="num">' + money(n.month) + '</b><span>' + (n.pct === null ? 'first month' : (n.pct >= 0 ? '▲' : '▼') + Math.abs(n.pct) + '% vs last month') + '</span></div>'; }).join('') + '</div>';
+      loadAllSales();
+      var plural = function (n) { return n + ' sale' + (n === 1 ? '' : 's'); };
+      // One row per business: Today, This month, Total.
+      var body = salesCos().map(function (co) {
+        var n = salesNumbers([co]), t = salesTotal([co]);
+        return '<div class="mstats s3" aria-label="' + esc(CO[co].name) + '">' +
+          '<div class="mstat"><span>' + esc(CO[co].short) + ' · Today</span><b class="num">' + money(n.today) + '</b><span>' + plural(n.n) + ' · ' + money(n.week) + ' last 7 days</span></div>' +
+          '<div class="mstat"><span>' + esc(CO[co].short) + ' · This month</span><b class="num">' + money(n.month) + '</b><span>' + (n.pct === null ? 'First month' : (n.pct >= 0 ? '▲' : '▼') + Math.abs(n.pct) + '% vs last month') + '</span></div>' +
+          '<div class="mstat"><span>' + esc(CO[co].short) + ' · Total</span>' + (t ? '<b class="num">' + money(t.amt) + '</b><span>' + plural(t.n) + (ALL.first ? ' since ' + ALL.first.toLocaleDateString(undefined, { month: 'short', year: 'numeric' }) : '') + '</span>' : '<b class="num mwait">' + (ALL.failed ? '—' : '…') + '</b><span>' + (ALL.failed ? 'Couldn’t add it up. Reopen to try again.' : 'Adding up every sale…') + '</span>') + '</div>' +
+          '</div>';
+      }).join('');
       body += salesChart();
       var m0 = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
       var prod = {};
@@ -1322,6 +1360,8 @@
       sb.channel('cockpit-sales').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'payhip_sales' }, function (p) {
         var s = p.new; if (!s || s.refunded) return;
         S.sales.unshift(s); renderRows();
+        if (ALL.by) { var b = ALL.by[s.store_id] = ALL.by[s.store_id] || { amt: 0, n: 0 }; b.amt += Number(s.amount); b.n++; }
+        if (modal.open && modal.dataset.view === 'sales') openView('sales');
         toast('New sale: ' + money(Number(s.amount)) + ((s.items || []).length ? ' · ' + s.items[0] : ''));
       }).subscribe();
     } catch (e) { /* live updates are a bonus; the page refreshes every 5 minutes anyway */ }

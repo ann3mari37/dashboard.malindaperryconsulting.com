@@ -90,7 +90,7 @@
     var rows = (TABLES[table] || []).slice(), single = false;
     var b = {
       select: function () { return b; }, eq: function () { return b; }, is: function () { return b; }, in: function () { return b; }, or: function () { return b; },
-      order: function () { return b; }, limit: function () { return b; }, gte: function () { return b; }, lte: function () { return b; }, not: function () { return b; },
+      order: function () { return b; }, limit: function () { return b; }, range: function () { return b; }, gte: function () { return b; }, lte: function () { return b; }, not: function () { return b; },
       maybeSingle: function () { single = true; return b; }, upsert: function () { return Promise.resolve({ error: null }); },
       then: function (ok, bad) { return Promise.resolve({ data: single ? rows[0] || null : rows, error: null }).then(ok, bad); }
     };
