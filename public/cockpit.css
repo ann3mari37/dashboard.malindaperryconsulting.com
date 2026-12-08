@@ -449,3 +449,9 @@ a.btnl,label.btnl{display:inline-flex;align-items:center;text-decoration:none;co
 .cal{touch-action:pan-y}
 .cal.fetching .day{animation:calWait 1s ease-in-out infinite alternate}
 @keyframes calWait{from{opacity:1}to{opacity:.55}}
+
+/* Calendar list: a slim scrollbar instead of the browser's thick grey one */
+.legend{scrollbar-width:thin;scrollbar-color:rgba(16,41,44,.18) transparent}
+.legend::-webkit-scrollbar{width:6px}
+.legend::-webkit-scrollbar-thumb{background:rgba(16,41,44,.18);border-radius:3px}
+.legend::-webkit-scrollbar-track{background:transparent}

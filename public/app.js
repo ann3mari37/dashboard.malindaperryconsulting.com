@@ -237,6 +237,8 @@
       S.cals = [];
       S.calAccounts.forEach(function (a) {
         (a.calendars || []).forEach(function (c) {
+          // Google keeps calendars whose owner deleted them in the list, named "(DELETED)". Nothing to show; leave them out.
+          if (/^\(deleted\)$/i.test(String(c.name || '').trim())) return;
           var s = src('calendar', calKey(a.account_id, c.id));
           S.cals.push({
             key: calKey(a.account_id, c.id), account_id: a.account_id, id: c.id, email: a.email, name: (s && s.label) || c.name,

@@ -34,7 +34,8 @@
     { account_id: A1, email: 'malinda@malindaperryconsulting.com', status: 'ok', calendars: [
       { id: 'malinda@malindaperryconsulting.com', name: 'MaLinda Perry', color: '#1E9E98', primary: true, can_add: true },
       { id: 'coaching', name: 'Coaching clients', color: '#8B6CF0', primary: false, can_add: true },
-      { id: 'holidays', name: 'Holidays in United States', color: '#E0A92E', primary: false, can_add: false }] },
+      { id: 'holidays', name: 'Holidays in United States', color: '#E0A92E', primary: false, can_add: false },
+      { id: 'gone1', name: '(DELETED)', color: '#B39DDB', primary: false, can_add: false }] },
     { account_id: A2, email: 'hello@happygirlsdontdothat.com', status: 'ok', calendars: [
       { id: 'hello@happygirlsdontdothat.com', name: 'Happy Girls', color: '#F2607F', primary: true, can_add: true }] }
   ] };
