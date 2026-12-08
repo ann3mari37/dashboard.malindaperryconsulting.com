@@ -1103,7 +1103,8 @@
       return { t: 'Payhip sales', sub: who() + ' · updates the moment a sale comes in', note: S.stores.length + ' store' + (S.stores.length === 1 ? '' : 's') + ' connected', body: body };
     },
     tasks: function () { return { t: 'Tasks', sub: 'Your Tasks app', note: 'Same sign-in as the cockpit', frame: C.tasksApp }; },
-    links: function () { return { t: 'Links', sub: 'Your LinkHub', note: 'Sign in to LinkHub once on this device', frame: C.linksApp }; },
+    // Links opens signed in: the window loads a one-time pass (see showLinksFrame), and so does its Open button.
+    links: function () { return { t: 'Links', sub: 'Your LinkHub', note: 'Opens signed in', frame: 'about:blank' }; },
     sitempc: function () { return { t: 'MPC website', sub: 'malindaperryconsulting.com', note: 'Live site', frame: CO.mpc.site }; },
     settings: function () {
       var co = function (val, attrs) { return '<select ' + attrs + '><option value="both"' + (val === 'both' ? ' selected' : '') + '>Both</option><option value="mpc"' + (val === 'mpc' ? ' selected' : '') + '>MPC</option><option value="hg"' + (val === 'hg' ? ' selected' : '') + '>Happy Girls</option></select>'; };
@@ -1185,6 +1186,18 @@
   // Links opens LinkHub in a new tab, already signed in: the Tasks Worker gives the signed-in owner a one-time pass
   // (good once, for two minutes). The tab is opened at the click so the browser doesn't block it, then sent on.
   // If no pass comes back, the tab shows LinkHub's normal sign-in.
+  async function showLinksFrame() {
+    var to = C.linksApp;
+    try { to = (await api('/api/links/handoff')).url || to; } catch (e) { /* LinkHub's own sign-in */ }
+    var f = modal.dataset.view === 'links' && $('#mBody iframe');
+    if (f) f.src = to;
+  }
+  // Tasks and Links open in the cockpit's window first; its Open button goes to the full page in a new tab.
+  // A Links pass works once, so that button asks for a fresh one.
+  $('#mGo').addEventListener('click', function (e) {
+    if (modal.dataset.view !== 'links') return;
+    e.preventDefault(); openLinks();
+  });
   async function openLinks() {
     var w = window.open('about:blank', '_blank');
     if (w) w.opener = null;
@@ -1204,6 +1217,7 @@
     $('#mTitle').textContent = v.t; $('#mSub').innerHTML = v.sub; $('#mNote').textContent = v.note || '';
     modal.classList.toggle('framed', !!v.frame);
     $('#mBody').innerHTML = v.frame ? '<iframe src="' + esc(v.frame) + '" title="' + esc(v.t) + '" allow="clipboard-write"></iframe>' : v.body;
+    if (k === 'links') showLinksFrame();
     var app = APPS[k], g = $('#mGo'), g2 = $('#mGo2');
     $('#mFoot').hidden = !app || !app.web;
     if (app && app.web) {
@@ -1235,9 +1249,6 @@
     if (e.target.closest('[data-sod]')) { startDay(); return; }
     if (e.target.closest('[data-connect]')) { connectGoogle(); return; }
     var btn = e.target.closest('[data-open-btn]');
-    if (btn && btn.dataset.openBtn === 'links') { openLinks(); return; }
-    // Tasks opens in its own tab like Links. It shares the cockpit's sign-in cookie, so it opens signed in.
-    if (btn && btn.dataset.openBtn === 'tasks') { window.open(C.tasksApp, '_blank', 'noopener'); return; }
     if (btn) { if (btn.dataset.tab) S.setTab = btn.dataset.tab; openView(btn.dataset.openBtn); return; }
     if (e.target.closest('.ask')) { openView('email'); return; }
     if (e.target.closest('button, a, input, select, label, form, dialog')) return;
