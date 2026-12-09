@@ -274,7 +274,7 @@ dialog.modal.framed .mb{padding:0;flex:1}
 dialog.modal.framed iframe{width:100%;height:100%;border:0;display:block;background:var(--white)}
 /* Links: show LinkHub zoomed out so its cards are smaller (LinkHub itself is unchanged) */
 dialog.modal.framed[data-view=links] .mb{overflow:hidden}
-dialog.modal.framed[data-view=links] iframe{width:calc(100% / .62);height:calc(100% / .62);transform:scale(.62);transform-origin:0 0}
+dialog.modal.framed[data-view=links] iframe{width:calc(100% / .8);height:calc(100% / .8);transform:scale(.8);transform-origin:0 0}
 .set{display:flex;flex-direction:column;gap:.4rem}
 .srow{display:flex;align-items:center;gap:.6rem;padding:.55rem .8rem;border-top:1px solid var(--line);font-size:.88rem;flex-wrap:wrap}
 .srow:first-child{border-top:0}
